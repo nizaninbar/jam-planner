@@ -3,6 +3,9 @@ import { CredentialsForm } from './CredentialsForm';
 interface NoAccessScreenProps {
   message?: string | null;
   signedIn: boolean;
+  /** An invite link is waiting: sign in first (keeps all bands on one account) or continue as new. */
+  pendingInvite?: boolean;
+  onContinueAsNew?: () => void;
   onGoogleSignIn: () => void;
   onPasswordSignIn: (username: string, password: string) => Promise<void>;
   onSignedIn: () => void;
@@ -12,6 +15,8 @@ interface NoAccessScreenProps {
 export function NoAccessScreen({
   message,
   signedIn,
+  pendingInvite,
+  onContinueAsNew,
   onGoogleSignIn,
   onPasswordSignIn,
   onSignedIn,
@@ -23,7 +28,20 @@ export function NoAccessScreen({
         <span className="app-brand" dir="ltr">
           🎸 Jam Planner
         </span>
-        <h2>אין גישה</h2>
+        {pendingInvite && (
+          <>
+            <h2>הוזמנת ללהקה</h2>
+            <p className="muted">
+              כבר יש לך חשבון בלהקה אחרת? היכנס אליו כאן והלהקה החדשה תתווסף לאותו חשבון. אחרת, המשך
+              כמשתמש חדש.
+            </p>
+            <button type="button" className="toggle-btn toggle-available" onClick={onContinueAsNew}>
+              זו הפעם הראשונה שלי – המשך
+            </button>
+            <p className="muted">או היכנס לחשבון קיים:</p>
+          </>
+        )}
+        {!pendingInvite && <h2>אין גישה</h2>}
         <p className="muted">
           כדי להיכנס צריך קישור הזמנה אישי ממנהל הלהקה. אם כבר הגדרת שם משתמש וסיסמה או צירפת חשבון
           Google, אפשר להיכנס איתם.
