@@ -18,6 +18,9 @@ import {
   attachGoogle,
   attachPassword,
   claimInvite,
+  clearPendingInvite,
+  getPendingInvite,
+  savePendingInvite,
   getMyAccounts,
   getLoginMethods,
   hasSession,
@@ -54,7 +57,7 @@ type View = { section: Section; playlistId?: string; songId?: string; fromPlayli
 
 type AuthState =
   | { status: 'loading' }
-  | { status: 'none'; message: string | null; signedIn: boolean }
+  | { status: 'none'; message: string | null; signedIn: boolean; pendingInvite: boolean }
   | { status: 'ready'; account: Account; accounts: Account[]; methods: LoginMethods };
 
 interface Session {
@@ -82,23 +85,36 @@ function rememberBandId(bandId: string) {
 
 // Claims an invite from the URL (if any), then resolves who the user is and loads their band: the band
 // the invite just added, else the last one used on this device, else the first.
-async function loadSession(oauthError: string | null, inviteToken: string | null): Promise<Session> {
+// An invite opened with no session is parked until the user either signs in (it is then added to their
+// existing account, so all their bands show up) or explicitly continues as a new user (`asNewUser`).
+async function loadSession(
+  oauthError: string | null,
+  urlToken: string | null,
+  asNewUser = false,
+): Promise<Session> {
   let message = oauthError;
   let knownBandIds: string[] = [];
+  const inviteToken = urlToken ?? getPendingInvite();
   if (inviteToken) {
+    const signedIn = await hasSession();
+    if (!signedIn && !asNewUser) {
+      savePendingInvite(inviteToken);
+      return { auth: { status: 'none', message, signedIn: false, pendingInvite: true } };
+    }
+    clearPendingInvite();
     try {
-      knownBandIds = (await hasSession()) ? (await getMyAccounts()).map((a) => a.bandId) : [];
+      knownBandIds = signedIn ? (await getMyAccounts()).map((a) => a.bandId) : [];
       await claimInvite(inviteToken);
     } catch (err) {
       message = `ההזמנה לא נקלטה: ${(err as Error).message}`;
     }
   }
   if (!(await hasSession())) {
-    return { auth: { status: 'none', message, signedIn: false } };
+    return { auth: { status: 'none', message, signedIn: false, pendingInvite: false } };
   }
   const accounts = await getMyAccounts();
   if (accounts.length === 0) {
-    return { auth: { status: 'none', message, signedIn: true } };
+    return { auth: { status: 'none', message, signedIn: true, pendingInvite: false } };
   }
   const remembered = rememberedBandId();
   const account =
@@ -144,9 +160,9 @@ function App() {
     action().catch((err: Error) => setToast(err.message));
   };
 
-  const reloadSession = () => {
+  const reloadSession = (asNewUser = false) => {
     setAuth({ status: 'loading' });
-    loadSession(null, null)
+    loadSession(null, null, asNewUser)
       .then((session) => {
         setAuth(session.auth);
         setBand(session.band ?? null);
@@ -182,7 +198,7 @@ function App() {
       .then(() => {
         setBand(null);
         setView({ section: 'calendar' });
-        setAuth({ status: 'none', message: null, signedIn: false });
+        setAuth({ status: 'none', message: null, signedIn: false, pendingInvite: false });
       })
       .catch((err: Error) => setToast(err.message));
   };
@@ -213,9 +229,11 @@ function App() {
       <NoAccessScreen
         message={auth.message}
         signedIn={auth.signedIn}
+        pendingInvite={auth.pendingInvite}
+        onContinueAsNew={() => reloadSession(true)}
         onGoogleSignIn={() => handleGoogle(signInWithGoogle)}
         onPasswordSignIn={signInWithPassword}
-        onSignedIn={reloadSession}
+        onSignedIn={() => reloadSession()}
         onSignOut={handleSignOut}
       />
     );

@@ -50,6 +50,35 @@ export function takeOAuthError(): string | null {
   return message;
 }
 
+// An invite opened in a browser with no session is parked here (it survives the Google OAuth redirect) so
+// the user can first sign in to their existing account; claiming it as a brand-new anonymous user would
+// create a second identity that only sees this one band.
+const PENDING_INVITE_KEY = 'jam-planner:pending-invite';
+
+export function savePendingInvite(token: string): void {
+  try {
+    sessionStorage.setItem(PENDING_INVITE_KEY, token);
+  } catch {
+    // Blocked storage: the link just has to be reopened after signing in.
+  }
+}
+
+export function getPendingInvite(): string | null {
+  try {
+    return sessionStorage.getItem(PENDING_INVITE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingInvite(): void {
+  try {
+    sessionStorage.removeItem(PENDING_INVITE_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
 export function buildInviteUrl(token: string): string {
   return `${redirectUrl()}#/invite/${token}`;
 }

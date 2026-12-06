@@ -72,6 +72,7 @@ confirmation, setlist extras, a recordings library.
   sign-in from any device, roles admin / member / viewer enforced by RLS
 
 ## Identity & access
+- **Invite with no session (2026-12-06):** the link is parked, not claimed; the user picks sign-in (invite is added to their existing account, so all bands show) or "continue as new". Rejected: auto-claim anonymously (bug: second identity, one band only).
 - **Roles:** `admin` (everything, plus member/account/invite management and future admin settings),
   `member` (create/edit/delete events, songs, links, playlists; edit only their own availability),
   `viewer` (read-only; may not be a band member). No account = no data.
