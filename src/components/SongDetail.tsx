@@ -4,6 +4,7 @@ import { useSaveStatus } from '../hooks/useSaveStatus';
 import type { Band, Playlist } from '../types/band';
 import { getAdjacentSongs, getPlaylistsContainingSong } from '../utils/playlists';
 import { isRtlText, legacyToSheet } from '../utils/chordSheet';
+import { loadShowChords, saveShowChords } from '../utils/sheetPrefs';
 import { ChordSheet } from './ChordSheet';
 import { Icon } from './Icon';
 import { LinkList } from './LinkList';
@@ -33,6 +34,12 @@ export function SongDetail({ band, songId, apply, canEdit, playlist, onSelectSon
   const [shownSongId, setShownSongId] = useState(songId);
   // Transposition lives here (not in ChordSheet) so entering/leaving full screen, which remounts the sheet, keeps it.
   const [shift, setShift] = useState(0);
+  // Same reason; unlike transposition it is a per-device preference, not reset per song.
+  const [showChords, setShowChords] = useState(loadShowChords);
+  const toggleChords = () => {
+    saveShowChords(!showChords);
+    setShowChords(!showChords);
+  };
   if (shownSongId !== songId) {
     setShownSongId(songId);
     setShift(0);
@@ -193,7 +200,7 @@ export function SongDetail({ band, songId, apply, canEdit, playlist, onSelectSon
       {showTitle && <h2 className="song-reader-title">{song.name}</h2>}
       {song.structure && <p className="song-reader-structure">{song.structure}</p>}
       {song.sheet ? (
-        <ChordSheet key={song.id} sheet={song.sheet} dir={sheetDir} onToggleDir={toggleSheetDir} shift={shift} onShiftChange={setShift} onFullscreen={showTitle ? () => setFullscreen(true) : undefined} />
+        <ChordSheet key={song.id} sheet={song.sheet} dir={sheetDir} onToggleDir={toggleSheetDir} shift={shift} onShiftChange={setShift} showChords={showChords} onToggleChords={toggleChords} onFullscreen={showTitle ? () => setFullscreen(true) : undefined} />
       ) : (
         <>
           {showTitle && (
@@ -201,7 +208,7 @@ export function SongDetail({ band, songId, apply, canEdit, playlist, onSelectSon
               <Icon name="fullscreen" size={16} /> מסך מלא
             </button>
           )}
-          {song.chords && <pre className="song-reader-chords">{song.chords}</pre>}
+          {showChords && song.chords && <pre className="song-reader-chords">{song.chords}</pre>}
           {song.lyrics && <p className="song-reader-lyrics">{song.lyrics}</p>}
         </>
       )}

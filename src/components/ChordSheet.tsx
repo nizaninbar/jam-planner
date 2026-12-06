@@ -8,6 +8,8 @@ interface ChordSheetProps {
   onToggleDir: () => void;
   shift: number;
   onShiftChange: (shift: number) => void;
+  showChords: boolean;
+  onToggleChords: () => void;
   /** Shown as a button in the toolbar; omitted while already full screen. */
   onFullscreen?: () => void;
 }
@@ -30,7 +32,7 @@ function loadScale(): number {
 }
 
 /** Play-along view: every chord line sits directly above its lyric line. */
-export function ChordSheet({ sheet, dir, onToggleDir, shift, onShiftChange: setShift, onFullscreen }: ChordSheetProps) {
+export function ChordSheet({ sheet, dir, onToggleDir, shift, onShiftChange: setShift, showChords, onToggleChords, onFullscreen }: ChordSheetProps) {
   // Transposition is a per-viewer, non-persisted setting (held by SongDetail): the saved sheet is never changed.
   // Font size is remembered per device (tablet vs phone), unlike transposition.
   const [scale, setScale] = useState(loadScale);
@@ -44,28 +46,35 @@ export function ChordSheet({ sheet, dir, onToggleDir, shift, onShiftChange: setS
       // Storage may be unavailable; the size just won't persist.
     }
   };
-  const pairs = transposePairs(parseChordSheet(sheet), shift);
+  const allPairs = transposePairs(parseChordSheet(sheet), shift);
+  // Lyrics only: drop chord-only lines (intros, solos) that would otherwise show as blank gaps.
+  const pairs = showChords ? allPairs : allPairs.filter((p) => p.lyrics.trim() || !p.chords.trim());
   const step = (delta: number) => setShift((((shift + delta + 5) % 12) + 12) % 12 - 5);
 
   return (
     <div>
       <div className="sheet-toolbar">
-        <div className="sheet-tool-group" role="group" aria-label="טרנספוזיציה">
-          <button type="button" className="icon-btn" onClick={() => step(-1)} aria-label="חצי טון למטה">
-            −
-          </button>
-          <span className="sheet-shift" dir="ltr" aria-live="polite">
-            {shift > 0 ? `+${shift / 2}` : shift / 2}
-          </span>
-          <button type="button" className="icon-btn" onClick={() => step(1)} aria-label="חצי טון למעלה">
-            +
-          </button>
-          {shift !== 0 && (
-            <button type="button" className="sheet-reset" onClick={() => setShift(0)}>
-              איפוס
+        <button type="button" className="sheet-reset" onClick={onToggleChords} aria-pressed={showChords}>
+          {showChords ? 'אקורדים: מוצגים' : 'אקורדים: מוסתרים'}
+        </button>
+        {showChords && (
+          <div className="sheet-tool-group" role="group" aria-label="טרנספוזיציה">
+            <button type="button" className="icon-btn" onClick={() => step(-1)} aria-label="חצי טון למטה">
+              −
             </button>
-          )}
-        </div>
+            <span className="sheet-shift" dir="ltr" aria-live="polite">
+              {shift > 0 ? `+${shift / 2}` : shift / 2}
+            </span>
+            <button type="button" className="icon-btn" onClick={() => step(1)} aria-label="חצי טון למעלה">
+              +
+            </button>
+            {shift !== 0 && (
+              <button type="button" className="sheet-reset" onClick={() => setShift(0)}>
+                איפוס
+              </button>
+            )}
+          </div>
+        )}
         <div className="sheet-tool-group" role="group" aria-label="גודל גופן">
           <button type="button" className="icon-btn" onClick={() => resize(scale - 0.1)} aria-label="הקטן גופן" disabled={scale <= SIZE_MIN}>
             A−
@@ -89,7 +98,7 @@ export function ChordSheet({ sheet, dir, onToggleDir, shift, onShiftChange: setS
       <div className="chord-sheet" dir={dir} style={{ '--sheet-font-size': `${(BASE_REM * scale).toFixed(3)}rem` } as CSSProperties}>
         {pairs.map((pair, i) => (
           <div key={i} className="chord-pair">
-            <pre className="chord-line">{pair.chords || ' '}</pre>
+            {showChords && <pre className="chord-line">{pair.chords || ' '}</pre>}
             <pre className="lyric-line">{pair.lyrics || ' '}</pre>
           </div>
         ))}
