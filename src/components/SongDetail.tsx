@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { addSongLink, deleteSong, deleteSongLink, updateSong } from '../data/bandService';
+import { getMySongShifts, setMySongShift } from '../data/songKeyService';
 import { useSaveStatus } from '../hooks/useSaveStatus';
 import type { Band, Playlist } from '../types/band';
 import { getAdjacentSongs, getPlaylistsContainingSong } from '../utils/playlists';
@@ -15,13 +16,15 @@ interface SongDetailProps {
   songId: string;
   apply: (next: Promise<Band>) => Promise<boolean>;
   canEdit: boolean;
+  /** The signed-in member; their transposition per song is saved. Without one it is not remembered. */
+  memberId?: string;
   playlist?: Playlist;
   onSelectSong?: (songId: string) => void;
   onOpenPlaylist: (playlistId: string) => void;
   onBack: () => void;
 }
 
-export function SongDetail({ band, songId, apply, canEdit, playlist, onSelectSong, onOpenPlaylist, onBack }: SongDetailProps) {
+export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, onSelectSong, onOpenPlaylist, onBack }: SongDetailProps) {
   const song = band.songs.find((s) => s.id === songId);
   const [editing, setEditing] = useState(false);
   const [saveStatus, track] = useSaveStatus();
@@ -33,7 +36,36 @@ export function SongDetail({ band, songId, apply, canEdit, playlist, onSelectSon
   // Reset per-song UI state when moving to another song (the component itself stays mounted).
   const [shownSongId, setShownSongId] = useState(songId);
   // Transposition lives here (not in ChordSheet) so entering/leaving full screen, which remounts the sheet, keeps it.
-  const [shift, setShift] = useState(0);
+  // It is "my key" per song (e.g. for a capo): saved per member in song_keys, so it follows them across devices.
+  const [shifts, setShifts] = useState<Record<string, number>>({});
+  const [shiftError, setShiftError] = useState<string | null>(null);
+  const shift = shifts[songId] ?? 0;
+  const bandId = band.id;
+  useEffect(() => {
+    if (!memberId) {
+      return;
+    }
+    let cancelled = false;
+    getMySongShifts(bandId, memberId)
+      // Keep any change made while this was loading.
+      .then((loaded) => !cancelled && setShifts((current) => ({ ...loaded, ...current })))
+      .catch((err: Error) => !cancelled && setShiftError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [bandId, memberId]);
+  const changeShift = (next: number) => {
+    const previous = shift;
+    const id = songId;
+    setShiftError(null);
+    setShifts((current) => ({ ...current, [id]: next }));
+    if (memberId) {
+      setMySongShift(bandId, memberId, id, next).catch((err: Error) => {
+        setShifts((current) => ({ ...current, [id]: previous }));
+        setShiftError(err.message);
+      });
+    }
+  };
   // Same reason; unlike transposition it is a per-device preference, not reset per song.
   const [showChords, setShowChords] = useState(loadShowChords);
   const toggleChords = () => {
@@ -42,7 +74,7 @@ export function SongDetail({ band, songId, apply, canEdit, playlist, onSelectSon
   };
   if (shownSongId !== songId) {
     setShownSongId(songId);
-    setShift(0);
+    setShiftError(null);
     setEditing(false);
   }
 
@@ -199,8 +231,9 @@ export function SongDetail({ band, songId, apply, canEdit, playlist, onSelectSon
     <article className="song-reader">
       {showTitle && <h2 className="song-reader-title">{song.name}</h2>}
       {song.structure && <p className="song-reader-structure">{song.structure}</p>}
+      {shiftError && <p className="muted" role="alert">לא ניתן לשמור את הטרנספוזיציה: {shiftError}</p>}
       {song.sheet ? (
-        <ChordSheet key={song.id} sheet={song.sheet} dir={sheetDir} onToggleDir={toggleSheetDir} shift={shift} onShiftChange={setShift} showChords={showChords} onToggleChords={toggleChords} onFullscreen={showTitle ? () => setFullscreen(true) : undefined} />
+        <ChordSheet key={song.id} sheet={song.sheet} dir={sheetDir} onToggleDir={toggleSheetDir} shift={shift} onShiftChange={changeShift} showChords={showChords} onToggleChords={toggleChords} onFullscreen={showTitle ? () => setFullscreen(true) : undefined} />
       ) : (
         <>
           {showTitle && (
