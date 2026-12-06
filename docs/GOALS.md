@@ -126,6 +126,13 @@ event's day editor, show/create/link that event's playlist. Mobile-first and RTL
   tones; state and logic stay in semitones. Chords keep their column so they stay
   above their words. Sharps/flats follow the sheet's own accidentals (neutral guitar spelling
   otherwise). Logic: `transposePairs` in `src/utils/chordSheet.ts`.
+- **Chords on/off**: an "אקורדים" toggle in the sheet toolbar hides every chord line (and the
+  transpose controls, which do nothing then) so singers see lyrics only. Remembered per device
+  (`src/utils/sheetPrefs.ts`, localStorage, default on), state held in `SongDetail` so full screen
+  keeps it. Chord-only lines (intros/solos) are dropped in lyrics-only mode; the monospace `<pre>`
+  layout is kept on purpose (no reflow: it would lose the line breaks and indentation people typed).
+  All persistence is in `sheetPrefs.ts`, so moving it to a per-user server setting touches one file.
+  Legacy `chords` field is hidden too when off.
 
 ### Band-wide links — Done
 - Same shape as song links (description + http(s) URL, opens in a new tab) but for the whole band:

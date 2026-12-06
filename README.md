@@ -29,7 +29,7 @@ The full goals, principles, non-goals and the Playlists spec live in [docs/GOALS
 * Shared, single source of truth via a Supabase backend (no more per-browser localStorage)
 * Mark any date as a gig (with a location) or a rehearsal (guided or band-only)
 * Playlists: ordered song lists (optionally tied to an event), with reusable songs carrying lyrics, chords, structure and links
-* Play-along view: a song's chords shown above its lyrics (Hebrew right-to-left supported), with chord transposition (run `supabase/migrate_11_add_song_sheet.sql`)
+* Play-along view: a song's chords shown above its lyrics (Hebrew right-to-left supported), with chord transposition and a chords on/off toggle for lyrics-only reading (run `supabase/migrate_11_add_song_sheet.sql`)
 * Upcoming events tab: all events from today onward, grouped by month, tap to open the day
 * Calmer look: single indigo accent, true-black dark mode, muted vinyl logo (no pick); swipe-between-tabs removed and A−/A+ font buttons added to the play-along sheet
 * Band-wide links (name + URL) in a collapsible strip under the header, admins edit (run `supabase/migrate_12_band_links.sql`)
