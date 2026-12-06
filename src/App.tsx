@@ -353,6 +353,7 @@ function App() {
             songId={view.songId}
             apply={apply}
             canEdit={editContent}
+            memberId={account.memberId}
             playlist={band.playlists.find((p) => p.id === view.fromPlaylistId)}
             onSelectSong={(songId) => setView({ ...view, songId })}
             onOpenPlaylist={openPlaylist}
@@ -379,6 +380,7 @@ function App() {
             songId={view.songId}
             apply={apply}
             canEdit={editContent}
+            memberId={account.memberId}
             onOpenPlaylist={openPlaylist}
             onBack={() => setView({ section: 'songs' })}
           />

@@ -12,6 +12,7 @@ is the first feature; more are added one at a time.
 | Playlists (songs, links, ordered lists, event link) | Done |
 | Band-wide links (header strip) | Done |
 | Multiple bands (header switcher; players in both) | Done - run `migrate_13` |
+| Saved transposition per member per song (capo / favorite key) | Done - run `migrate_14` |
 | Anything beyond that | TBD |
 
 ## Audience
@@ -122,7 +123,12 @@ event's day editor, show/create/link that event's playlist. Mobile-first and RTL
 - **Editing**: admins edit it in `SongDetail`'s edit mode; a one-tap button interleaves the legacy
   chords and lyrics fields into a starting sheet.
 - **Transposition**: −/+ semitone buttons above the sheet shift every chord (root and slash bass),
-  per viewer and not saved; the stored sheet is never changed. The counter shows the shift in
+  per viewer; the stored sheet is never changed. The shift is saved **per member per song**
+  ("my key", e.g. for a capo) in table `song_keys` (`migrate_14_song_keys.sql`, one row per
+  (song, member), no row = 0, RLS: a member reads/writes only their own row, any role). Server-side
+  rather than localStorage so it follows the player across devices; per member (not per login)
+  because a member can have several devices. Only `src/data/songKeyService.ts` touches the table;
+  `SongDetail` loads the member's shifts once and saves each change (reverts + inline error on failure). The counter shows the shift in
   tones (shift ÷ 2: `+0.5` = one semitone, `-1.5` = three semitones down) since players think in
   tones; state and logic stay in semitones. Chords keep their column so they stay
   above their words. Sharps/flats follow the sheet's own accidentals (neutral guitar spelling
