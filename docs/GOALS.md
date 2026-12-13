@@ -14,7 +14,7 @@ is the first feature; more are added one at a time.
 | Multiple bands (header switcher; players in both) | Done - run `migrate_13` |
 | Saved transposition per member per song (capo / favorite key) | Done - run `migrate_14` |
 | Metronome per song (BPM + beats per bar, sound + beat dots) | Done - run `migrate_15` |
-| Metronome in a standalone "tools" tab (free BPM/beats) | Next step - `Metronome` already takes `onBpmChange` for this |
+| "כלים" tab: standalone metronome (free BPM/beats, tap tempo) + band links; calendar/upcoming merged into one tab | Done |
 | Anything beyond that | TBD |
 
 ### Metronome
@@ -53,9 +53,11 @@ confirmation, setlist extras, a recordings library.
 - Each member edits their own availability directly on the calendar
 - Shared Supabase backend (no per-browser localStorage)
 - Dates can be marked as a gig (with a location) or a rehearsal (guided or band-only), optionally with a start time
-- Upcoming events: a read-only "קרובים" tab listing every event from today onward, grouped by month
-  (type, date, time, location, playlist); tapping one opens that day in the calendar. Chose a tab
+- Upcoming events: a read-only list of every event from today onward, grouped by month
+  (type, date, time, location, playlist); tapping one opens that day's editor over the list. Chose a list
   over a "next event" card above the calendar so the whole schedule is visible, not just one event.
+  Since the tools-tab layout change it is a mode of the calendar tab (`CalendarTab.tsx`: a segmented
+  לוח שנה | קרובים switch, last choice remembered per device in `utils/calendarPrefs.ts`), not its own tab.
   No schema change.
 - Calmer look (2026-11-24): the groovy sunset/sticker style was too loud. Now one indigo accent on
   neutral surfaces, 1px borders and soft shadows, no sunburst, a subtle indigo header gradient (kept
@@ -152,9 +154,9 @@ event's day editor, show/create/link that event's playlist. Mobile-first and RTL
 - Same shape as song links (description + http(s) URL, opens in a new tab) but for the whole band:
   shared drive, group chat, rehearsal-room site. Table `band_links` (`migrate_12_band_links.sql`),
   `Band.links`, `addBandLink` / `deleteBandLink` in `bandService.ts`.
-- **Placement**: a collapsible "🔗 קישורים" strip (`BandLinks.tsx`) right under the header, on every tab,
-  collapsed by default. Chosen over a new nav tab (mobile nav is already 4–5 tabs) and over the
-  settings menu (too hidden for something the whole band uses). Hidden when empty for non-admins.
+- **Placement**: a card in the "כלים" (tools) tab (`BandLinks.tsx` inside `ToolsView.tsx`). It first
+  lived in a collapsible strip under the header (a new tab was rejected then because the nav was
+  already 5 tabs); merging calendar + upcoming into one tab freed a slot, so the strip was removed.
 - **Access**: everyone in the band reads; admins add/delete (RLS + `canEditContent`). No reordering
   or editing in place (delete and re-add), like song links.
 - The link list + add form is the shared `LinkList.tsx`, also used by `SongDetail`.

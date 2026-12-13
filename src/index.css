@@ -144,32 +144,49 @@ body {
   border-radius: 20px;
 }
 
-.band-links {
+.tool-card {
   margin-bottom: 16px;
+  padding: 4px 12px 12px;
   background: var(--bg-main);
   border: 1px solid var(--border-color);
   border-radius: 16px;
 }
 
-.band-links-toggle {
+.tool-card .metronome {
+  border: 0;
+  padding: 0;
+  margin-bottom: 0;
+}
+
+.metronome-beats {
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.segmented {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
+  margin: 0 0 12px;
+  padding: 3px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+}
+
+.segmented-btn {
+  flex: 1;
   min-height: 44px;
-  padding: 8px 16px;
   background: none;
   border: 0;
-  color: inherit;
+  border-radius: 11px;
+  color: var(--text-main);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
-.band-links-panel {
-  max-height: 50vh;
-  overflow-y: auto;
-  padding: 0 12px 12px;
+.segmented-btn.active {
+  background: var(--accent-1);
+  color: var(--on-accent);
 }
 
 .app-brand {
