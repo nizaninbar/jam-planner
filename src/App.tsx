@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppHeader } from './components/AppHeader';
-import { BandLinks } from './components/BandLinks';
-import { Calendar } from './components/Calendar';
+import { CalendarTab } from './components/CalendarTab';
 import { DayEditorModal } from './components/DayEditorModal';
 import { CalendarSkeleton } from './components/CalendarSkeleton';
 import { MembersAdminView } from './components/MembersAdminView';
@@ -9,7 +8,7 @@ import { NavTabs, type Section } from './components/NavTabs';
 import { useHistoryNav } from './hooks/useHistoryNav';
 import { NoAccessScreen } from './components/NoAccessScreen';
 import { Toast } from './components/Toast';
-import { UpcomingView } from './components/UpcomingView';
+import { ToolsView } from './components/ToolsView';
 import { PlaylistDetail } from './components/PlaylistDetail';
 import { PlaylistsView } from './components/PlaylistsView';
 import { SongDetail } from './components/SongDetail';
@@ -328,22 +327,19 @@ function App() {
         }}
         onSignOut={handleSignOut}
       />
-      <BandLinks band={band} canEdit={editContent} apply={apply} />
       <NavTabs
         active={view.section}
         showAdmin={canManageAccess(account)}
         onSelect={(section) => setView({ section })}
       />
-      {view.section === 'calendar' && <Calendar band={band} onDayClick={setSelectedDate} />}
-      {view.section === 'upcoming' && (
-        <UpcomingView
+      {view.section === 'calendar' && (
+        <CalendarTab
           band={band}
-          onOpenDay={(date) => {
-            setView({ section: 'calendar' });
-            setSelectedDate(parseIsoDate(date));
-          }}
+          onDayClick={setSelectedDate}
+          onOpenDay={(date) => setSelectedDate(parseIsoDate(date))}
         />
       )}
+      {view.section === 'tools' && <ToolsView band={band} canEdit={editContent} apply={apply} />}
       {view.section === 'admin' && canManageAccess(account) && <MembersAdminView band={band} />}
       {view.section === 'playlists' &&
         (view.songId ? (

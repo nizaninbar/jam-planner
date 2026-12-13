@@ -6,9 +6,11 @@ interface Props {
   beats: number;
   /** When given, shows −/+ and tap-tempo (free use, e.g. the tools tab). Omit for read-only. */
   onBpmChange?: (bpm: number) => void;
+  /** When given (with onBpmChange), shows a beats-per-bar −/+. */
+  onBeatsChange?: (beats: number) => void;
 }
 
-export function Metronome({ bpm, beats, onBpmChange }: Props) {
+export function Metronome({ bpm, beats, onBpmChange, onBeatsChange }: Props) {
   const [muted, setMuted] = useState(false);
   const { running, currentBeat, start, stop } = useMetronome(bpm, beats, muted);
   const taps = useRef<number[]>([]);
@@ -31,6 +33,17 @@ export function Metronome({ bpm, beats, onBpmChange }: Props) {
           />
         ))}
       </div>
+      {onBeatsChange && (
+        <div className="sheet-tool-group metronome-beats">
+          <button type="button" className="sheet-reset" onClick={() => onBeatsChange(beats - 1)} aria-label="פחות פעמים בתיבה">
+            −
+          </button>
+          <span className="sheet-shift">{beats} פעמים בתיבה</span>
+          <button type="button" className="sheet-reset" onClick={() => onBeatsChange(beats + 1)} aria-label="יותר פעמים בתיבה">
+            +
+          </button>
+        </div>
+      )}
       <div className="sheet-toolbar">
         <div className="sheet-tool-group">
           {onBpmChange && (
