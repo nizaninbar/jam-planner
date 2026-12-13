@@ -20,6 +20,7 @@ is the first feature; more are added one at a time.
 ### Metronome
 - `songs.bpm` (20-300) and `songs.beats_per_bar` (1-12), both optional (`migrate_15_song_tempo.sql`). Admins edit them in the song edit form; the metronome shows in the song view and full-screen mode only when a BPM is set (beats default to 4).
 - Engine `src/utils/metronome.ts` (`useMetronome`): Web Audio clicks scheduled on the audio clock with a 25 ms lookahead timer. A plain `setInterval` drifts audibly. Beat 1 is accented (higher pitch + filled dot). The AudioContext is created in the Play tap because mobile browsers block audio otherwise.
+- Gotcha: `SongDetail` stays mounted across prev/next, so the song view's `Metronome` is remounted per song via a key. That key must be unique among its siblings (`metronome-${song.id}`): it once shared `key={song.id}` with `ChordSheet`, and React then kept old metronomes alive (stacked copies, beeping after leaving, previous BPM on the next song).
 - Out of scope for now: subdivisions / note values (the display just says "N beats"), count-in, auto-start with the song, per-member tempo.
 
 ## Audience

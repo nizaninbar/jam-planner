@@ -265,7 +265,7 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
     <article className="song-reader">
       {showTitle && <h2 className="song-reader-title">{song.name}</h2>}
       {song.structure && <p className="song-reader-structure">{song.structure}</p>}
-      {song.bpm && <Metronome key={song.id} bpm={song.bpm} beats={song.beatsPerBar ?? 4} />}
+      {song.bpm && <Metronome key={`metronome-${song.id}`}bpm={song.bpm} beats={song.beatsPerBar ?? 4} />}
       {shiftError && <p className="muted" role="alert">לא ניתן לשמור את הטרנספוזיציה: {shiftError}</p>}
       {song.sheet ? (
         <ChordSheet key={song.id} sheet={song.sheet} dir={sheetDir} onToggleDir={toggleSheetDir} shift={shift} onShiftChange={changeShift} showChords={showChords} onToggleChords={toggleChords} onFullscreen={showTitle ? () => setFullscreen(true) : undefined} />
