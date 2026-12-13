@@ -13,7 +13,14 @@ is the first feature; more are added one at a time.
 | Band-wide links (header strip) | Done |
 | Multiple bands (header switcher; players in both) | Done - run `migrate_13` |
 | Saved transposition per member per song (capo / favorite key) | Done - run `migrate_14` |
+| Metronome per song (BPM + beats per bar, sound + beat dots) | Done - run `migrate_15` |
+| Metronome in a standalone "tools" tab (free BPM/beats) | Next step - `Metronome` already takes `onBpmChange` for this |
 | Anything beyond that | TBD |
+
+### Metronome
+- `songs.bpm` (20-300) and `songs.beats_per_bar` (1-12), both optional (`migrate_15_song_tempo.sql`). Admins edit them in the song edit form; the metronome shows in the song view and full-screen mode only when a BPM is set (beats default to 4).
+- Engine `src/utils/metronome.ts` (`useMetronome`): Web Audio clicks scheduled on the audio clock with a 25 ms lookahead timer. A plain `setInterval` drifts audibly. Beat 1 is accented (higher pitch + filled dot). The AudioContext is created in the Play tap because mobile browsers block audio otherwise.
+- Out of scope for now: subdivisions / note values (the display just says "N beats"), count-in, auto-start with the song, per-member tempo.
 
 ## Audience
 The author's own band first, plus a second band that shares some players (multi-band, see

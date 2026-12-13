@@ -40,6 +40,9 @@ export interface Song {
   lyrics?: string;
   chords?: string;
   structure?: string;
+  /** Tempo for the metronome (20-300) and beats per bar (1-12). */
+  bpm?: number;
+  beatsPerBar?: number;
   /** Play-along text: lines alternate chords / lyrics (line 1 chords, line 2 lyrics, ...). */
   sheet?: string;
   links: Link[];

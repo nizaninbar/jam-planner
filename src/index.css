@@ -1549,6 +1549,44 @@ body {
   cursor: pointer;
 }
 
+.metronome {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.metronome .sheet-toolbar {
+  margin-bottom: 0;
+}
+
+.metronome-dots {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.metronome-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--border-color);
+}
+
+.metronome-dot.accent {
+  border-color: var(--accent-1);
+}
+
+.metronome-dot.active {
+  background: var(--text-muted);
+}
+
+.metronome-dot.accent.active {
+  background: var(--accent-1);
+}
+
 .sheet-hint {
   margin: 0;
   color: var(--text-muted);

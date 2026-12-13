@@ -28,6 +28,8 @@ interface RawSong {
   chords: string | null;
   structure: string | null;
   sheet: string | null;
+  bpm: number | null;
+  beats_per_bar: number | null;
   song_links: { id: string; position: number; description: string; url: string }[];
 }
 
@@ -77,6 +79,8 @@ function mapBand(raw: RawBand): Band {
       chords: s.chords ?? undefined,
       structure: s.structure ?? undefined,
       sheet: s.sheet ?? undefined,
+      bpm: s.bpm ?? undefined,
+      beatsPerBar: s.beats_per_bar ?? undefined,
       links: [...s.song_links]
         .sort((a, b) => a.position - b.position)
         .map((l) => ({ id: l.id, description: l.description, url: l.url })),
@@ -99,7 +103,7 @@ export async function getBand(bandId: string): Promise<Band> {
   const { data, error } = await supabase
     .from('bands')
     .select(
-      'id, name, members!members_band_id_fkey(id,name), gigs!gigs_band_id_fkey(id,date,label,type,location,start_time,playlist_id,remind_at,reminder_sent_at), availability(member_id,date,status), songs(id,name,lyrics,chords,structure,sheet,song_links(id,position,description,url)), playlists!playlists_band_id_fkey(id,name,description,playlist_songs(song_id,position)), band_links(id,position,description,url)',
+      'id, name, members!members_band_id_fkey(id,name), gigs!gigs_band_id_fkey(id,date,label,type,location,start_time,playlist_id,remind_at,reminder_sent_at), availability(member_id,date,status), songs(id,name,lyrics,chords,structure,sheet,bpm,beats_per_bar,song_links(id,position,description,url)), playlists!playlists_band_id_fkey(id,name,description,playlist_songs(song_id,position)), band_links(id,position,description,url)',
     )
     .eq('id', bandId)
     .single();
@@ -200,6 +204,8 @@ export interface SongFields {
   chords?: string;
   structure?: string;
   sheet?: string;
+  bpm?: number;
+  beatsPerBar?: number;
 }
 
 export async function createSong(
@@ -215,6 +221,8 @@ export async function createSong(
     chords: fields.chords || null,
     structure: fields.structure || null,
     sheet: fields.sheet || null,
+    bpm: fields.bpm ?? null,
+    beats_per_bar: fields.beatsPerBar ?? null,
   });
   if (error) fail('create song', error);
   return getBand(bandId);
@@ -229,6 +237,8 @@ export async function updateSong(bandId: string, songId: string, fields: SongFie
       chords: fields.chords || null,
       structure: fields.structure || null,
       sheet: fields.sheet || null,
+      bpm: fields.bpm ?? null,
+      beats_per_bar: fields.beatsPerBar ?? null,
     })
     .match({ id: songId, band_id: bandId });
   if (error) fail('update song', error);
