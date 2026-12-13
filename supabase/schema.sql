@@ -44,7 +44,9 @@ create table if not exists songs (
   name text not null,
   lyrics text,
   chords text,
-  structure text
+  structure text,
+  bpm integer check (bpm between 20 and 300),            -- migrate_15
+  beats_per_bar integer check (beats_per_bar between 1 and 12)
 );
 
 create table if not exists song_links (

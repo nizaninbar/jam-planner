@@ -9,6 +9,7 @@ import { loadShowChords, saveShowChords } from '../utils/sheetPrefs';
 import { ChordSheet } from './ChordSheet';
 import { Icon } from './Icon';
 import { LinkList } from './LinkList';
+import { Metronome } from './Metronome';
 import { SaveIndicator } from './SaveIndicator';
 
 interface SongDetailProps {
@@ -159,7 +160,17 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
   const playlists = getPlaylistsContainingSong(song.id, band.playlists);
   const adjacent = playlist && onSelectSong ? getAdjacentSongs(playlist, band.songs, song.id) : null;
 
-  const save = (fields: { name?: string; lyrics?: string; chords?: string; structure?: string; sheet?: string }) => {
+  const save = (fields: {
+    name?: string;
+    lyrics?: string;
+    chords?: string;
+    structure?: string;
+    sheet?: string;
+    bpm?: number | null;
+    beatsPerBar?: number | null;
+  }) => {
+    // bpm/beatsPerBar: null clears the value, undefined keeps it.
+    const tempo = (key: 'bpm' | 'beatsPerBar') => (fields[key] === null ? undefined : (fields[key] ?? song[key]));
     track(
       apply(
         updateSong(band.id, song.id, {
@@ -168,6 +179,8 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
           chords: fields.chords ?? song.chords,
           structure: fields.structure ?? song.structure,
           sheet: fields.sheet ?? song.sheet,
+          bpm: tempo('bpm'),
+          beatsPerBar: tempo('beatsPerBar'),
         }),
       ),
     );
@@ -204,6 +217,27 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
     </label>
   );
 
+  const tempoField = (label: string, field: 'bpm' | 'beatsPerBar', min: number, max: number) => (
+    <label>
+      {label}
+      <input
+        key={`${song.id}-${field}-${song[field] ?? ''}`}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        style={{ direction: 'ltr' }}
+        defaultValue={song[field] ?? ''}
+        onBlur={(e) => {
+          const raw = e.target.value.trim();
+          const n = raw === '' ? null : Math.min(max, Math.max(min, Math.round(Number(raw))));
+          if (n !== null && Number.isNaN(n)) return;
+          if (n !== (song[field] ?? null)) save({ [field]: n });
+        }}
+      />
+    </label>
+  );
+
   const prevButton = adjacent && onSelectSong && (
     <button
       type="button"
@@ -231,6 +265,7 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
     <article className="song-reader">
       {showTitle && <h2 className="song-reader-title">{song.name}</h2>}
       {song.structure && <p className="song-reader-structure">{song.structure}</p>}
+      {song.bpm && <Metronome key={song.id} bpm={song.bpm} beats={song.beatsPerBar ?? 4} />}
       {shiftError && <p className="muted" role="alert">לא ניתן לשמור את הטרנספוזיציה: {shiftError}</p>}
       {song.sheet ? (
         <ChordSheet key={song.id} sheet={song.sheet} dir={sheetDir} onToggleDir={toggleSheetDir} shift={shift} onShiftChange={changeShift} showChords={showChords} onToggleChords={toggleChords} onFullscreen={showTitle ? () => setFullscreen(true) : undefined} />
@@ -301,6 +336,8 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
               />
             </label>
             {textField('מבנה', 'structure', 2)}
+            {tempoField('קצב (BPM)', 'bpm', 20, 300)}
+            {tempoField('פעמים בתיבה (ברירת מחדל 4)', 'beatsPerBar', 1, 12)}
             {textField('גיליון נגינה', 'sheet', 12, true)}
             <button type="button" className="btn btn-secondary" onClick={toggleSheetDir}>
               {sheetDir === 'rtl' ? 'כיוון: ימין לשמאל' : 'כיוון: שמאל לימין'} (החלף)
