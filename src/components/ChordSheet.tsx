@@ -5,7 +5,8 @@ import { parseChordSheet, transposePairs } from '../utils/chordSheet';
 interface ChordSheetProps {
   sheet: string;
   dir: 'rtl' | 'ltr';
-  onToggleDir: () => void;
+  /** Direction toggle button; omitted outside edit mode, where the direction is automatic. */
+  onToggleDir?: () => void;
   shift: number;
   onShiftChange: (shift: number) => void;
   showChords: boolean;
@@ -91,9 +92,11 @@ export function ChordSheet({ sheet, dir, onToggleDir, shift, onShiftChange: setS
             <Icon name="fullscreen" size={16} /> מסך מלא
           </button>
         )}
-        <button type="button" className="sheet-reset" onClick={onToggleDir}>
-          {dir === 'rtl' ? 'כיוון: ימין לשמאל' : 'כיוון: שמאל לימין'}
-        </button>
+        {onToggleDir && (
+          <button type="button" className="sheet-reset" onClick={onToggleDir}>
+            {dir === 'rtl' ? 'כיוון: ימין לשמאל' : 'כיוון: שמאל לימין'}
+          </button>
+        )}
       </div>
       <div className="chord-sheet" dir={dir} style={{ '--sheet-font-size': `${(BASE_REM * scale).toFixed(3)}rem` } as CSSProperties}>
         {pairs.map((pair, i) => (

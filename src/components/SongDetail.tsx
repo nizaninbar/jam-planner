@@ -268,7 +268,7 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
       {song.bpm && <Metronome key={`metronome-${song.id}`}bpm={song.bpm} beats={song.beatsPerBar ?? 4} />}
       {shiftError && <p className="muted" role="alert">לא ניתן לשמור את הטרנספוזיציה: {shiftError}</p>}
       {song.sheet ? (
-        <ChordSheet key={song.id} sheet={song.sheet} dir={sheetDir} onToggleDir={toggleSheetDir} shift={shift} onShiftChange={changeShift} showChords={showChords} onToggleChords={toggleChords} onFullscreen={showTitle ? () => setFullscreen(true) : undefined} />
+        <ChordSheet key={song.id} sheet={song.sheet} dir={sheetDir} shift={shift} onShiftChange={changeShift} showChords={showChords} onToggleChords={toggleChords} onFullscreen={showTitle ? () => setFullscreen(true) : undefined} />
       ) : (
         <>
           {showTitle && (
