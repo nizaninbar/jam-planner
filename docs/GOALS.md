@@ -118,7 +118,7 @@ confirmation, setlist extras, a recordings library.
 All song fields except `name` are optional. URLs are validated as http(s).
 
 ### UX sketch
-Playlists list -> playlist detail (ordered songs, reorder, add an existing song or create a new
+Playlists list -> playlist detail (ordered songs, reorder by dragging the ≡ handle in "ערוך סדר" mode (pointer events, works on touch, live preview, saved on release; no DnD library, HTML5 DnD doesn't work on touch) plus the up/down buttons, add an existing song or create a new
 one; the linked events come below the songs) -> song view/edit (properties and links). A song page shows which playlists it's in. From an
 event's day editor, show/create/link that event's playlist. Mobile-first and RTL.
 
