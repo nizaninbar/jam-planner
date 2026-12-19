@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   addSongToPlaylist,
   createSong,
@@ -31,6 +31,8 @@ export function PlaylistDetail({ band, playlistId, apply, canEdit, onOpenSong, o
   const [newSongName, setNewSongName] = useState('');
   const [reordering, setReordering] = useState(false);
   const [saveStatus, track] = useSaveStatus();
+  const [drag, setDrag] = useState<{ id: string; over: number } | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
 
   if (!playlist) {
     return (
@@ -43,7 +45,21 @@ export function PlaylistDetail({ band, playlistId, apply, canEdit, onOpenSong, o
     );
   }
 
-  const songs = getPlaylistSongs(playlist, band.songs);
+  const baseSongs = getPlaylistSongs(playlist, band.songs);
+  // While dragging, preview the new order live.
+  const songs = (() => {
+    if (!drag) {
+      return baseSongs;
+    }
+    const from = baseSongs.findIndex((s) => s.id === drag.id);
+    if (from < 0) {
+      return baseSongs;
+    }
+    const next = [...baseSongs];
+    const [item] = next.splice(from, 1);
+    next.splice(drag.over, 0, item);
+    return next;
+  })();
   const inList = new Set(playlist.entries.map((e) => e.songId));
   const available = band.songs.filter((s) => !inList.has(s.id));
   const nextPosition = playlist.entries.reduce((max, e) => Math.max(max, e.position), -1) + 1;
@@ -71,6 +87,44 @@ export function PlaylistDetail({ band, playlistId, apply, canEdit, onOpenSong, o
     }
     [ids[index], ids[target]] = [ids[target], ids[index]];
     apply(reorderPlaylist(band.id, playlist.id, ids));
+  };
+
+  const overIndexAt = (clientY: number) => {
+    const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
+    let idx = 0;
+    rows.forEach((row, i) => {
+      const r = row.getBoundingClientRect();
+      if (clientY > r.top + r.height / 2) {
+        idx = i;
+      }
+    });
+    return idx;
+  };
+
+  const onDragStart = (e: React.PointerEvent, id: string) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({ id, over: baseSongs.findIndex((s) => s.id === id) });
+  };
+
+  const onDragMove = (e: React.PointerEvent) => {
+    if (drag) {
+      const over = overIndexAt(e.clientY);
+      if (over !== drag.over) {
+        setDrag({ ...drag, over });
+      }
+    }
+  };
+
+  const onDragEnd = () => {
+    if (!drag) {
+      return;
+    }
+    const changed = songs.some((s, i) => s.id !== baseSongs[i].id);
+    const ids = songs.map((s) => s.id);
+    setDrag(null);
+    if (changed) {
+      apply(reorderPlaylist(band.id, playlist.id, ids));
+    }
   };
 
   const handleAddExisting = () => {
@@ -142,9 +196,22 @@ export function PlaylistDetail({ band, playlistId, apply, canEdit, onOpenSong, o
         )}
       </div>
       {songs.length === 0 && <p className="muted">הפלייליסט ריק.</p>}
-      <ol className="item-list song-order">
+      <ol className="item-list song-order" ref={listRef}>
         {songs.map((song, index) => (
-          <li key={song.id} className="order-row">
+          <li key={song.id} className={`order-row${drag?.id === song.id ? ' dragging' : ''}`}>
+            {canEdit && reordering && (
+              <button
+                type="button"
+                className="icon-btn drag-handle"
+                aria-label="גרור לשינוי סדר"
+                onPointerDown={(e) => onDragStart(e, song.id)}
+                onPointerMove={onDragMove}
+                onPointerUp={onDragEnd}
+                onPointerCancel={() => setDrag(null)}
+              >
+                ≡
+              </button>
+            )}
             <button type="button" className="list-item" onClick={() => onOpenSong(song.id)}>
               <span className="list-item-title">
                 {index + 1}. {song.name}
