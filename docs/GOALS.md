@@ -151,6 +151,32 @@ event's day editor, show/create/link that event's playlist. Mobile-first and RTL
   All persistence is in `sheetPrefs.ts`, so moving it to a per-user server setting touches one file.
   Legacy `chords` field is hidden too when off.
 
+### Fit to screen ("התאם למסך") — Done
+Why: some members still play from paper because paper shows the whole song at once; on a tablet the
+one-column sheet made them scroll mid-song. Part A of `docs/plans/SONG_PAPER_MODE.md` (Part B, remarks, is next).
+- **Toggle** "התאם למסך: פועל/כבוי" in the sheet toolbar, per device (`sheetPrefs.ts` `loadFitMode`/`saveFitMode`,
+  default off), state in `SongDetail` so full screen keeps it. Designed for full screen on a tablet; in the normal
+  page the sheet box is the viewport height minus a reserve (`--fit-reserve`, more on phones for the bottom tabs).
+- **Layout**: 1–3 CSS columns (`column-fill: auto`, hairline rule), each chord+lyric pair `break-inside: avoid`
+  so a chord never splits from its lyric. A blank pair (section separator) renders as one empty line, a natural
+  column start. RTL columns flow right to left on their own. `.chord-pair`'s `width: max-content` is off in fit mode.
+- **Font**: automatic, the largest at which everything fits; A−/A+ is replaced by an "אוטו׳ NN%" readout (the
+  manual scale is kept for when fit is off). `estimateFit` (`src/utils/sheetFit.ts`, pure) tries 1..3 columns
+  from the longest line and the rendered line count and picks the largest font (ties → fewer columns); then
+  `useSheetFit` (`src/hooks/useSheetFit.ts`) shrinks 4% at a time in a layout effect (before paint) until no pair
+  sits outside the box and no line is wider than its column. The estimate alone is not enough: Hebrew falls back
+  from the monospace font to a proportional one, and unbreakable pairs leave columns short.
+- **Re-fits** on sheet/transpose/chords-toggle change, box resize (rotation, metronome; `ResizeObserver`) and
+  `document.fonts.ready`.
+- **Too long**: below 13px (`MIN_FIT_FONT_PX`) it stops shrinking, shows "השיר ארוך מדי למסך אחד – גלול" and
+  falls back to **one** column as wide as the lines allow (max 24px) that scrolls. Rejected: keeping balanced
+  multi-columns with scrolling, which means scrolling back up between columns mid-song. Page turning is out of scope.
+- **Full screen**: in fit mode the toolbar folds behind a "⋯" button in the top bar; opened, it floats over the
+  sheet (absolute) instead of pushing it, so opening it does not re-fit the song.
+- Checked with headless Playwright at 1180×820, 820×1180 and 390×844 (Hebrew song, short/medium/very long):
+  no pair outside the box, no clipped line, right-to-left column order, re-fit on chords/rotation, no console errors.
+  Not checked on a real tablet.
+
 ### Band-wide links — Done
 - Same shape as song links (description + http(s) URL, opens in a new tab) but for the whole band:
   shared drive, group chat, rehearsal-room site. Table `band_links` (`migrate_12_band_links.sql`),
