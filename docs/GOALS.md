@@ -14,6 +14,7 @@ is the first feature; more are added one at a time.
 | Multiple bands (header switcher; players in both) | Done - run `migrate_13` |
 | Saved transposition per member per song (capo / favorite key) | Done - run `migrate_14` |
 | Metronome per song (BPM + beats per bar, sound + beat dots) | Done - run `migrate_15` |
+| Remarks on a song sheet: line notes, ranges, word/chord highlights; personal or band | Done - run `migrate_16` |
 | "כלים" tab: standalone metronome (free BPM/beats, tap tempo) + band links; calendar/upcoming merged into one tab | Done |
 | Anything beyond that | TBD |
 
@@ -176,6 +177,70 @@ one-column sheet made them scroll mid-song. Part A of `docs/plans/SONG_PAPER_MOD
 - Checked with headless Playwright at 1180×820, 820×1180 and 390×844 (Hebrew song, short/medium/very long):
   no pair outside the box, no clipped line, right-to-left column order, re-fit on chords/rotation, no console errors.
   Not checked on a real tablet.
+
+### Remarks on the sheet ("הערות") — Done
+Why: the other reason members kept paper is marking it up with pens and highlighters ("introduce the band here",
+"harmonies in this part"). Part B of `docs/plans/SONG_PAPER_MODE.md`.
+- **Kinds**: a *line note* (coloured text bubble above its line), a *range* (a line note whose `endPair` is later:
+  a coloured bar down the side of every pair it covers, bubble on the first), and a *highlight* (coloured marker
+  over chosen words of one lyric row or chord row). Six palette colours (`yellow|green|blue|pink|orange|red`).
+- **Scopes**: *personal* (any role with a member id, private to its author, like `song_keys`; viewers too, since a
+  note is a personal aid, not band content) and *band* (admins write, everyone in the band reads). Admins who are
+  also members pick the scope when creating; scope never changes afterwards. Each viewer chooses which to show:
+  "הערות: הכול / שלי / להקה / כבוי" in the toolbar, per device (`sheetPrefs.ts`, default all). Marking mode
+  shows all regardless, so you never mark on top of a note you can't see.
+- **Storage**: table `song_notes` (`migrate_16_song_notes.sql`), `member_id null` = band note. RLS: read = band
+  notes for any role + your own; write = band notes for admins, personal only as yourself; insert/update also
+  require the song to be in the same band. Only `src/data/songNoteService.ts` touches it (it treats an empty
+  update/delete result as refused, since RLS hides rather than errors). Not added to `schema.sql`: that file is
+  the pre-IAM base (no `my_role` yet) and, like `song_keys`, the table only exists via its migration.
+- **Notes are not part of `Band`**: personal notes are private per member, so loading them through `getBand` would
+  mix scopes. `useSongNotes` (`src/hooks/`) loads the band's notes once per band/member; changes are optimistic and
+  revert with an inline error (not via `apply`/`getBand`).
+- **Pointing at the sheet — Option A (chosen)**: the sheet stays one text block of alternating chord/lyric rows; notes
+  are never written into it. They point by **pair index** (pair 0 = rows 1–2, as `parseChordSheet` numbers them) and
+  keep an `anchor`, a snapshot of the start pair's text (lyrics, else chords). `resolveNotes` (`src/utils/songNotes.ts`)
+  keeps a note where the anchor still matches, else moves it (whole range) to the nearest pair with that text (so
+  rows inserted/deleted above it are followed), else marks it **orphaned**. Anchors are matched on the untransposed
+  sheet. Known weakness accepted: editing the anchored line itself orphans the note; sheets rarely change once
+  rehearsals start. Rejected:
+  - **B: a `song_lines` table, one row per pair** (stable ids, no anchor guessing) — the single-textarea editor
+    (and pasting from chord sites) would become a line editor, every sheet would need migrating, and lines still
+    couldn't wrap, so fit-to-screen gains nothing.
+  - **C: ChordPro inline chords (`[Am]word`)** — the only option allowing wrapped lines (better fit-to-screen), but
+    RTL chord placement with proportional fonts is hard, all sheets would need converting, and editing is
+    error-prone. Revisit as its own project if songs only fit at tiny fonts because lines can't wrap.
+- **Highlights**: lyrics use char offsets `[start, end)`; chords use chord-**token** indexes `[start, end]` so they
+  survive transposition (`transposeChordLine` moves columns but keeps token order). Rendered as `<mark>` with a
+  background only (no padding) so monospace columns stay aligned; overlapping highlights: newest wins. With chords
+  hidden, chord highlights hide too and bubbles on chord-only lines move to the next shown line.
+- **Colours** are stored as palette keys, mapped per theme in `index.css` (`--note-<key>` solid for bars/swatches,
+  `--note-<key>-bg` translucent fill under text), so both themes stay readable.
+- **Editing (touch-first)**: "✎ סימון" toggles marking mode; outside it the sheet ignores taps (no accidental popups
+  while playing). In marking mode words/chords become tap targets (spans only in this mode, to keep the normal
+  render light): tap a word to select it, tap another on the same row to extend; a bar fixed at the bottom
+  (`SheetMarkBar.tsx`) offers colour, scope (admins), "סמן" (highlight) and "הוסף הערה". Tapping empty space on a
+  line opens the note editor (`SheetNoteEditor.tsx`, modal / bottom sheet on phones): text, colour, "עד שורה" stepper
+  for a range, scope (admins), save/delete. Tapping an existing note or highlight you may edit opens it. Our own tap
+  selection, not the browser's: text selection is unreliable in RTL `<pre>` on touch. The plan's "tap a later line
+  behind the modal" for ranges was replaced by the stepper alone (the modal covers the sheet on phones).
+- **Orphans**: listed under the sheet ("הערות שאיבדו את מקומן", only to whoever can edit them: their author, or
+  admins for band notes) with the anchor text, "חבר לשורה" (then tap a line, or a word for a highlight) and "מחק".
+  When an admin saves a sheet edit that orphans notes, a toast says how many.
+- **Fit mode**: bubbles add lines; their count feeds `estimateFit` (`extraLines`) and their signature re-triggers
+  the fit; the DOM correction does the rest.
+- **Legacy songs** (only `chords`/`lyrics`, no `sheet`) don't support remarks; admins see a hint to convert with
+  "העתק אקורדים ומילים לגיליון".
+- **Out of scope**: free drawing/ink (breaks when font size, columns, transposition or the text change), page turning
+  or a foot pedal, sharing personal notes with specific members, notes on songs without a sheet, printing/PDF
+  (could reuse fit mode later), highlights spanning several lines.
+- Checked with headless Playwright against a mocked `song_notes` API (48 checks): resolve/segment/token logic,
+  rendering, visibility modes, transpose and chords-off, highlight/note/range create, edit, delete, orphan
+  re-attach, insert-above re-anchoring and delete-line orphaning with the toast, member/viewer/no-member
+  permissions, failed-write revert, fit mode at 1180×820, 820×1180 and 390×844 in both themes, 44px mark-bar
+  targets. Not checked: real Supabase RLS (run the SQL check below), a real tablet.
+- **RLS check** after running the migration, in the SQL editor as a member (or via the app): selecting from
+  `song_notes` returns no other member's personal rows; inserting a row with `member_id null` is refused.
 
 ### Band-wide links — Done
 - Same shape as song links (description + http(s) URL, opens in a new tab) but for the whole band:

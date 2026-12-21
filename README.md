@@ -38,6 +38,7 @@ The full goals, principles, non-goals and the Playlists spec live in [docs/GOALS
 * Your own key per song: the transposition you pick is saved per player and follows you across devices (run `supabase/migrate_14_song_keys.sql`)
 * Full-screen song mode for playing: prev/next song, transpose, font size, screen stays awake
 * Fit to screen ("התאם למסך"): the whole song on one screen, in up to 3 columns with an automatic font size (made for tablets)
+* Remarks on a song ("✎ סימון"): coloured notes on a line or a range of lines and highlighted words or chords, personal (only you) or band-wide (admins); show all / mine / band / none (run `supabase/migrate_16_song_notes.sql`)
 * Metronome per song: admins set BPM and beats per bar; everyone can hear and see the beat in the song view and full-screen mode (run `supabase/migrate_15_song_tempo.sql`)
 * The header greets the signed-in member by name
 * Multiple bands: a header switcher for players in more than one band, each band fully separate (run `supabase/migrate_13_multi_band.sql`, add a band with `supabase/bootstrap_new_band.sql`)

@@ -12,6 +12,12 @@ export function canEditAvailability(account: Account, memberId: string): boolean
   return account.role === 'admin' || (account.role === 'member' && account.memberId === memberId);
 }
 
+/** Band-wide remarks on a song sheet (everyone sees them): admin only. Personal remarks need only a member id
+ *  (any role, like song_keys); see canEditNote in utils/songNotes.ts. */
+export function canEditBandNotes(account: Account): boolean {
+  return account.role === 'admin';
+}
+
 /** Member/invite management and future admin settings. */
 export function canManageAccess(account: Account): boolean {
   return account.role === 'admin';

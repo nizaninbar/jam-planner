@@ -55,7 +55,12 @@ rather than `requestAnimationFrame`; in full screen the "⋯" button sits in the
 
 ---
 
-## Part B — Remarks (הערות)
+## Part B — Remarks (הערות) — Done (2026-12-21)
+Built as planned; the as-built spec is in `docs/GOALS.md` ("Remarks on the sheet"). Deviations: a `SongSheet.tsx`
+controller wraps `ChordSheet` (which stays the renderer) and `useSongNotes` holds the optimistic state; ranges are set
+with the editor's stepper only (no tapping behind the modal); the mark bar is fixed at the bottom; marking mode shows
+all notes whatever the visibility choice; `schema.sql` was not changed (pre-IAM base, see GOALS); `canEditPersonalNotes`
+was folded into `canEditNote`; RLS also checks the song is in the note's band.
 
 ### Decision: keep the odd/even sheet format (Option A, chosen by the user on 2026-12-21)
 The sheet stays one text block whose lines alternate: chords, lyrics, chords, lyrics. Remarks are **never written into the sheet text**. They live in `song_notes` and point at the sheet by **pair index**: pair 0 = rows 1–2, pair 1 = rows 3–4, and so on, as `parseChordSheet` numbers them. The `target` field says whether a highlight is on the chord row or the lyric row of the pair.

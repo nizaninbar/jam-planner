@@ -17,6 +17,8 @@ export interface FitInput {
   charWidthEm?: number;
   lineHeight?: number;
   maxColumns?: number;
+  /** Lines added by remark bubbles, so the estimate starts close; the DOM correction does the rest. */
+  extraLines?: number;
 }
 
 export interface FitResult {
@@ -49,12 +51,13 @@ export function estimateFit({
   charWidthEm = 0.6,
   lineHeight = 1.5,
   maxColumns = 3,
+  extraLines = 0,
 }: FitInput): FitResult {
   const longest = Math.max(
     1,
     ...pairs.map((p) => Math.max(p.lyrics.trimEnd().length, showChords ? p.chords.trimEnd().length : 0)),
   );
-  const totalLines = Math.max(1, pairs.reduce((sum, p) => sum + renderedLines(p, showChords), 0));
+  const totalLines = Math.max(1, pairs.reduce((sum, p) => sum + renderedLines(p, showChords), 0) + extraLines);
 
   let best: FitResult = { columns: 1, fontPx: MIN_FIT_FONT_PX };
   let bestFont = -1;
