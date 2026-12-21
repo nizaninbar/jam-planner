@@ -43,3 +43,28 @@ export function saveFitMode(on: boolean): void {
     // Storage can be blocked; the choice then lasts for this visit only.
   }
 }
+
+/** Which sheet remarks to show: everything, only my personal ones, only band ones, or none. */
+export type NotesVisibility = 'all' | 'mine' | 'band' | 'off';
+const NOTES_VISIBILITY_KEY = 'sheetNotesVisibility';
+const VISIBILITIES: NotesVisibility[] = ['all', 'mine', 'band', 'off'];
+let memoryNotesVisibility: NotesVisibility = 'all';
+
+/** Per device; defaults to all. */
+export function loadNotesVisibility(): NotesVisibility {
+  try {
+    const value = localStorage.getItem(NOTES_VISIBILITY_KEY) as NotesVisibility | null;
+    return value && VISIBILITIES.includes(value) ? value : memoryNotesVisibility;
+  } catch {
+    return memoryNotesVisibility;
+  }
+}
+
+export function saveNotesVisibility(value: NotesVisibility): void {
+  memoryNotesVisibility = value;
+  try {
+    localStorage.setItem(NOTES_VISIBILITY_KEY, value);
+  } catch {
+    // Storage can be blocked; the choice then lasts for this visit only.
+  }
+}

@@ -51,6 +51,8 @@ export function useSheetFit(
   colsRef: RefObject<HTMLElement | null>,
   pairs: SheetPair[],
   showChords: boolean,
+  /** Remarks drawn on the sheet: their bubble count feeds the estimate, their signature triggers a re-fit. */
+  extra: { lines: number; key: string } = { lines: 0, key: '' },
 ): SheetFit | null {
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [fontsTick, setFontsTick] = useState(0);
@@ -78,12 +80,19 @@ export function useSheetFit(
 
   const key =
     enabled && box && box.w > 0 && box.h > 0
-      ? `${box.w}x${box.h}|${showChords ? 1 : 0}|${fontsTick}|${pairs.map((p) => `${p.chords}\n${p.lyrics}`).join('\n')}`
+      ? `${box.w}x${box.h}|${showChords ? 1 : 0}|${fontsTick}|${extra.key}|${pairs.map((p) => `${p.chords}\n${p.lyrics}`).join('\n')}`
       : null;
 
   // Derive a fresh estimate whenever the inputs change (setState during render, React's derived-state pattern).
   if (key && box && fit?.key !== key) {
-    const estimate = estimateFit({ pairs, showChords, boxWidth: box.w, boxHeight: box.h, gapPx: FIT_GAP_PX });
+    const estimate = estimateFit({
+      pairs,
+      showChords,
+      boxWidth: box.w,
+      boxHeight: box.h,
+      gapPx: FIT_GAP_PX,
+      extraLines: extra.lines,
+    });
     const oneColumn = estimateFit({ pairs, showChords, boxWidth: box.w, boxHeight: Infinity, gapPx: FIT_GAP_PX, maxColumns: 1 });
     const scrollFontPx = Math.min(MAX_SCROLL_FONT_PX, oneColumn.fontPx);
     setFit({ key, ...estimate, overflow: false, steps: 0, done: false, scrollFontPx });

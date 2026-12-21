@@ -1,22 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { addSongLink, deleteSong, deleteSongLink, updateSong } from '../data/bandService';
 import { getMySongShifts, setMySongShift } from '../data/songKeyService';
 import { useSaveStatus } from '../hooks/useSaveStatus';
+import { useSongNotes } from '../hooks/useSongNotes';
 import type { Band, Playlist } from '../types/band';
 import { getAdjacentSongs, getPlaylistsContainingSong } from '../utils/playlists';
-import { isRtlText, legacyToSheet } from '../utils/chordSheet';
-import { loadFitMode, loadShowChords, saveFitMode, saveShowChords } from '../utils/sheetPrefs';
-import { ChordSheet } from './ChordSheet';
+import { isRtlText, legacyToSheet, parseChordSheet } from '../utils/chordSheet';
+import {
+  loadFitMode,
+  loadNotesVisibility,
+  loadShowChords,
+  saveFitMode,
+  saveNotesVisibility,
+  saveShowChords,
+  type NotesVisibility,
+} from '../utils/sheetPrefs';
+import { resolveNotes } from '../utils/songNotes';
 import { Icon } from './Icon';
 import { LinkList } from './LinkList';
 import { Metronome } from './Metronome';
 import { SaveIndicator } from './SaveIndicator';
+import { SongSheet } from './SongSheet';
+import { Toast } from './Toast';
 
 interface SongDetailProps {
   band: Band;
   songId: string;
   apply: (next: Promise<Band>) => Promise<boolean>;
   canEdit: boolean;
+  /** May write band-wide sheet remarks (admins). Personal remarks need only `memberId`. */
+  canEditBandNotes: boolean;
   /** The signed-in member; their transposition per song is saved. Without one it is not remembered. */
   memberId?: string;
   playlist?: Playlist;
@@ -25,7 +38,7 @@ interface SongDetailProps {
   onBack: () => void;
 }
 
-export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, onSelectSong, onOpenPlaylist, onBack }: SongDetailProps) {
+export function SongDetail({ band, songId, apply, canEdit, canEditBandNotes, memberId, playlist, onSelectSong, onOpenPlaylist, onBack }: SongDetailProps) {
   const song = band.songs.find((s) => s.id === songId);
   const [editing, setEditing] = useState(false);
   const [saveStatus, track] = useSaveStatus();
@@ -81,10 +94,21 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
   };
   // Full screen + fit mode: the sheet toolbar folds behind a "⋯" button so the song gets the space.
   const [fsToolsOpen, setFsToolsOpen] = useState(false);
+  // Sheet remarks: loaded once per band (not part of Band: personal notes are private per member).
+  const notesApi = useSongNotes(bandId, memberId);
+  const [notesVisibility, setNotesVisibility] = useState(loadNotesVisibility);
+  const changeNotesVisibility = (value: NotesVisibility) => {
+    saveNotesVisibility(value);
+    setNotesVisibility(value);
+  };
+  const [marking, setMarking] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
   if (shownSongId !== songId) {
     setShownSongId(songId);
     setShiftError(null);
     setEditing(false);
+    setMarking(false);
   }
 
   // Full-screen play mode: only the song, prev/next, and the sheet controls.
@@ -177,6 +201,15 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
     bpm?: number | null;
     beatsPerBar?: number | null;
   }) => {
+    // Rows inserted/deleted in the sheet can strand remarks; say so (they stay listed under the sheet to re-attach).
+    if (fields.sheet !== undefined && fields.sheet !== song.sheet) {
+      const songNotes = notesApi.notes.filter((n) => n.songId === song.id);
+      const before = resolveNotes(parseChordSheet(song.sheet ?? ''), songNotes).orphaned.length;
+      const after = resolveNotes(parseChordSheet(fields.sheet), songNotes).orphaned.length;
+      if (after > before) {
+        setToast(after - before === 1 ? 'הערה אחת איבדה את מקומה בגיליון' : `${after - before} הערות איבדו את מקומן בגיליון`);
+      }
+    }
     // bpm/beatsPerBar: null clears the value, undefined keeps it.
     const tempo = (key: 'bpm' | 'beatsPerBar') => (fields[key] === null ? undefined : (fields[key] ?? song[key]));
     track(
@@ -276,8 +309,16 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
       {song.bpm && <Metronome key={`metronome-${song.id}`}bpm={song.bpm} beats={song.beatsPerBar ?? 4} />}
       {shiftError && <p className="muted" role="alert">לא ניתן לשמור את הטרנספוזיציה: {shiftError}</p>}
       {song.sheet ? (
-        <ChordSheet
+        <SongSheet
           key={song.id}
+          songId={song.id}
+          notesApi={notesApi}
+          memberId={memberId}
+          canEditBand={canEditBandNotes}
+          visibility={notesVisibility}
+          onVisibilityChange={changeNotesVisibility}
+          marking={marking}
+          onMarkingChange={setMarking}
           sheet={song.sheet}
           dir={sheetDir}
           shift={shift}
@@ -295,6 +336,9 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
             <button type="button" className="sheet-reset" onClick={() => setFullscreen(true)}>
               <Icon name="fullscreen" size={16} /> מסך מלא
             </button>
+          )}
+          {canEdit && (song.chords || song.lyrics) && (
+            <p className="sheet-hint">כדי להוסיף הערות וסימונים לשיר, העבר אותו לגיליון נגינה: ערוך ← "העתק אקורדים ומילים לגיליון".</p>
           )}
           {showChords && song.chords && <pre className="song-reader-chords">{song.chords}</pre>}
           {song.lyrics && <p className="song-reader-lyrics">{song.lyrics}</p>}
@@ -335,6 +379,7 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
         <div className={fitSheet ? 'fs-body fit' : 'fs-body'} ref={fsBodyRef}>
           {reader(false)}
         </div>
+        <Toast message={toast} onDismiss={dismissToast} />
       </div>
     );
   }
@@ -435,6 +480,7 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
           מחק שיר
         </button>
       )}
+      <Toast message={toast} onDismiss={dismissToast} />
     </div>
   );
 }

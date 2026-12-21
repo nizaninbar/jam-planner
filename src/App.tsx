@@ -45,7 +45,7 @@ import type { Account, AvailabilityStatus, Band, EventType } from './types/band'
 import { getMemberStatus, toIsoDate } from './utils/calendar';
 import { remindAtAfterTimeChange } from './utils/events';
 import { newId } from './utils/id';
-import { canEditAvailability, canEditContent, canManageAccess } from './utils/permissions';
+import { canEditAvailability, canEditBandNotes, canEditContent, canManageAccess } from './utils/permissions';
 
 function parseIsoDate(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number);
@@ -349,6 +349,7 @@ function App() {
             songId={view.songId}
             apply={apply}
             canEdit={editContent}
+            canEditBandNotes={canEditBandNotes(account)}
             memberId={account.memberId}
             playlist={band.playlists.find((p) => p.id === view.fromPlaylistId)}
             onSelectSong={(songId) => setView({ ...view, songId })}
@@ -376,6 +377,7 @@ function App() {
             songId={view.songId}
             apply={apply}
             canEdit={editContent}
+            canEditBandNotes={canEditBandNotes(account)}
             memberId={account.memberId}
             onOpenPlaylist={openPlaylist}
             onBack={() => setView({ section: 'songs' })}

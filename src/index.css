@@ -48,6 +48,20 @@
   --accent-gold: var(--status-event);
   --accent-blue: var(--status-rehearsal);
   --font-display: 'Secular One', 'Rubik', sans-serif;
+
+  /* Sheet remark palette (song_notes.color keys): a solid colour for bars/swatches, a translucent fill under text. */
+  --note-yellow: #e3b341;
+  --note-yellow-bg: rgba(227, 179, 65, 0.32);
+  --note-green: #4fb596;
+  --note-green-bg: rgba(79, 181, 150, 0.3);
+  --note-blue: #62a8d8;
+  --note-blue-bg: rgba(98, 168, 216, 0.32);
+  --note-pink: #e57ab8;
+  --note-pink-bg: rgba(229, 122, 184, 0.3);
+  --note-orange: #e8894a;
+  --note-orange-bg: rgba(232, 137, 74, 0.32);
+  --note-red: #e5636f;
+  --note-red-bg: rgba(229, 99, 111, 0.32);
   color-scheme: dark;
 }
 
@@ -86,6 +100,19 @@
   --tint-missing-border: rgba(196, 49, 63, 0.4);
   --tint-event: rgba(154, 111, 16, 0.16);
   --tint-rehearsal: rgba(42, 123, 176, 0.12);
+
+  --note-yellow: #c99a12;
+  --note-yellow-bg: rgba(250, 204, 21, 0.45);
+  --note-green: #1f8a6c;
+  --note-green-bg: rgba(52, 211, 153, 0.35);
+  --note-blue: #2a7bb0;
+  --note-blue-bg: rgba(96, 165, 250, 0.35);
+  --note-pink: #c2408a;
+  --note-pink-bg: rgba(244, 114, 182, 0.35);
+  --note-orange: #c8641c;
+  --note-orange-bg: rgba(251, 146, 60, 0.4);
+  --note-red: #c4313f;
+  --note-red-bg: rgba(248, 113, 113, 0.38);
   color-scheme: light;
 }
 
@@ -1823,6 +1850,202 @@ html:has(.chord-sheet) body {
   border: 1px solid var(--border-color);
   border-radius: 12px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
+/* Sheet remarks (song_notes). Each colour class sets --nc (solid) and --nc-bg (fill). */
+.hl-yellow, .note-yellow, .range-yellow, .swatch-yellow { --nc: var(--note-yellow); --nc-bg: var(--note-yellow-bg); }
+.hl-green, .note-green, .range-green, .swatch-green { --nc: var(--note-green); --nc-bg: var(--note-green-bg); }
+.hl-blue, .note-blue, .range-blue, .swatch-blue { --nc: var(--note-blue); --nc-bg: var(--note-blue-bg); }
+.hl-pink, .note-pink, .range-pink, .swatch-pink { --nc: var(--note-pink); --nc-bg: var(--note-pink-bg); }
+.hl-orange, .note-orange, .range-orange, .swatch-orange { --nc: var(--note-orange); --nc-bg: var(--note-orange-bg); }
+.hl-red, .note-red, .range-red, .swatch-red { --nc: var(--note-red); --nc-bg: var(--note-red-bg); }
+
+/* Background only, no padding: monospace columns (chords over syllables) must stay aligned. */
+mark.hl {
+  background: var(--nc-bg);
+  color: inherit;
+  padding: 0;
+  border-radius: 2px;
+}
+
+mark.hl-selected {
+  background: none;
+  outline: 2px dashed var(--accent-1);
+  outline-offset: 1px;
+}
+
+/* A line note: a wrapping bubble above its line, in the UI font, part of the pair so it keeps its column. */
+.sheet-note {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  width: fit-content;
+  max-width: min(28em, 85vw);
+  margin: 2px 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border-inline-start: 4px solid var(--nc);
+  background: var(--nc-bg);
+  font-size: calc(var(--sheet-font-size, 1.05rem) * 0.8);
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.chord-sheet.fit .sheet-note {
+  max-width: 100%;
+}
+
+.sheet-note-scope {
+  font-size: 0.85em;
+}
+
+/* A range: a bar down the side of every pair it covers. */
+.chord-pair.in-range {
+  border-inline-start: 4px solid var(--nc);
+  padding-inline-start: 6px;
+}
+
+/* Marking mode: own tap selection (browser text selection is unreliable in RTL <pre> on touch). */
+.chord-sheet.marking {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.chord-sheet.marking .chord-pair {
+  cursor: pointer;
+  border-radius: 4px;
+  box-shadow: inset 0 -1px 0 var(--border-color);
+}
+
+.chord-sheet.marking .tap-word {
+  cursor: pointer;
+}
+
+.sheet-marking-hint {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.sheet-active {
+  border-color: var(--accent-1);
+  color: var(--accent-1);
+  font-weight: 700;
+}
+
+.sheet-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sheet-select select {
+  min-height: 44px;
+  padding: 0 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Floating bar while words are selected (above the full-screen overlay and the phone tab bar). */
+.sheet-mark-bar {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 250;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.sheet-mark-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.note-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.note-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-card);
+  background: var(--nc);
+  cursor: pointer;
+}
+
+.note-swatch[aria-checked='true'] {
+  outline: 3px solid var(--text-main);
+  outline-offset: 1px;
+}
+
+.sheet-note-modal {
+  z-index: 260;
+}
+
+.sheet-note-quote {
+  margin: 0;
+  padding-inline-start: 8px;
+  border-inline-start: 3px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+}
+
+.note-range,
+.note-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.orphan-notes h4 {
+  margin: 16px 0 4px;
+}
+
+.orphan-notes ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.orphan-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border-inline-start: 4px solid var(--nc);
+  background: var(--bg-hover);
+}
+
+.orphan-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .drag-handle {
