@@ -1726,6 +1726,105 @@ html:has(.chord-sheet) body {
   background: var(--bg-main);
 }
 
+/* Fit to screen ("התאם למסך"): the whole song in 1-3 newspaper columns, font chosen by useSheetFit.
+   The box (.chord-sheet.fit) needs a definite height; the columns (.sheet-cols) fill it. */
+.chord-sheet.fit {
+  --fit-reserve: 88px;
+  height: calc(100dvh - var(--fit-reserve));
+  min-height: 280px;
+  overflow: hidden;
+  /* Same width with or without a scrollbar, so the overflow fallback doesn't re-trigger a fit. */
+  scrollbar-gutter: stable;
+  padding-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  .chord-sheet.fit {
+    /* Fixed bottom tabs on phones. */
+    --fit-reserve: calc(160px + env(safe-area-inset-bottom));
+  }
+}
+
+.chord-sheet.fit.overflow {
+  overflow-y: auto;
+}
+
+.sheet-cols {
+  height: 100%;
+  column-count: var(--sheet-columns, 1);
+  column-gap: 24px; /* FIT_GAP_PX in useSheetFit.ts */
+  column-fill: auto;
+  column-rule: 1px solid var(--border-color);
+}
+
+.chord-sheet.fit.overflow .sheet-cols {
+  height: auto;
+  column-fill: balance;
+}
+
+.chord-sheet.fit .chord-pair {
+  width: auto;
+  min-width: 0;
+  break-inside: avoid;
+}
+
+.chord-sheet.fit .chord-pair.blank {
+  height: calc(var(--sheet-font-size) * 1.5);
+}
+
+.chord-sheet.fit .chord-line,
+.chord-sheet.fit .lyric-line {
+  overflow: hidden;
+}
+
+.sheet-fit-hint {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* Full screen: the sheet takes all the height left under the bar (and metronome, if any). */
+.fs-body.fit {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 8px;
+}
+
+.fs-body.fit .song-reader {
+  flex: 1;
+  min-height: 0;
+}
+
+.chord-sheet-wrap.fit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.fs-body.fit .chord-sheet-wrap.fit {
+  flex: 1;
+  min-height: 0;
+}
+
+.fs-body.fit .chord-sheet.fit {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+/* Opened with "⋯": floats over the sheet instead of pushing it, so opening it doesn't re-fit the song. */
+.song-fullscreen .chord-sheet-wrap.fit .sheet-toolbar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 3;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
 .drag-handle {
   touch-action: none;
   cursor: grab;

@@ -5,7 +5,7 @@ import { useSaveStatus } from '../hooks/useSaveStatus';
 import type { Band, Playlist } from '../types/band';
 import { getAdjacentSongs, getPlaylistsContainingSong } from '../utils/playlists';
 import { isRtlText, legacyToSheet } from '../utils/chordSheet';
-import { loadShowChords, saveShowChords } from '../utils/sheetPrefs';
+import { loadFitMode, loadShowChords, saveFitMode, saveShowChords } from '../utils/sheetPrefs';
 import { ChordSheet } from './ChordSheet';
 import { Icon } from './Icon';
 import { LinkList } from './LinkList';
@@ -73,6 +73,14 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
     saveShowChords(!showChords);
     setShowChords(!showChords);
   };
+  // Fit to screen: also per device and held here so full screen keeps it.
+  const [fitMode, setFitMode] = useState(loadFitMode);
+  const toggleFit = () => {
+    saveFitMode(!fitMode);
+    setFitMode(!fitMode);
+  };
+  // Full screen + fit mode: the sheet toolbar folds behind a "⋯" button so the song gets the space.
+  const [fsToolsOpen, setFsToolsOpen] = useState(false);
   if (shownSongId !== songId) {
     setShownSongId(songId);
     setShiftError(null);
@@ -268,7 +276,19 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
       {song.bpm && <Metronome key={`metronome-${song.id}`}bpm={song.bpm} beats={song.beatsPerBar ?? 4} />}
       {shiftError && <p className="muted" role="alert">לא ניתן לשמור את הטרנספוזיציה: {shiftError}</p>}
       {song.sheet ? (
-        <ChordSheet key={song.id} sheet={song.sheet} dir={sheetDir} shift={shift} onShiftChange={changeShift} showChords={showChords} onToggleChords={toggleChords} onFullscreen={showTitle ? () => setFullscreen(true) : undefined} />
+        <ChordSheet
+          key={song.id}
+          sheet={song.sheet}
+          dir={sheetDir}
+          shift={shift}
+          onShiftChange={changeShift}
+          showChords={showChords}
+          onToggleChords={toggleChords}
+          onFullscreen={showTitle ? () => setFullscreen(true) : undefined}
+          fitMode={fitMode}
+          onToggleFit={toggleFit}
+          toolbarHidden={!showTitle && fitMode && !fsToolsOpen}
+        />
       ) : (
         <>
           {showTitle && (
@@ -287,6 +307,7 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
   );
 
   if (fullscreen) {
+    const fitSheet = fitMode && !!song.sheet;
     return (
       <div className="song-fullscreen" role="dialog" aria-modal="true" aria-label={song.name}>
         <div className="fs-bar">
@@ -299,8 +320,19 @@ export function SongDetail({ band, songId, apply, canEdit, memberId, playlist, o
             {adjacent && ` · ${adjacent.index + 1}/${adjacent.total}`}
           </span>
           {nextButton}
+          {fitSheet && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setFsToolsOpen((open) => !open)}
+              aria-expanded={fsToolsOpen}
+              aria-label={fsToolsOpen ? 'הסתר כלים' : 'הצג כלים'}
+            >
+              ⋯
+            </button>
+          )}
         </div>
-        <div className="fs-body" ref={fsBodyRef}>
+        <div className={fitSheet ? 'fs-body fit' : 'fs-body'} ref={fsBodyRef}>
           {reader(false)}
         </div>
       </div>
