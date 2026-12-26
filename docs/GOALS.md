@@ -16,6 +16,7 @@ is the first feature; more are added one at a time.
 | Metronome per song (BPM + beats per bar, sound + beat dots) | Done - run `migrate_15` |
 | Remarks on a song sheet: line notes, ranges, word/chord highlights; personal or band | Done - run `migrate_16` |
 | "כלים" tab: standalone metronome (free BPM/beats, tap tempo) + band links; calendar/upcoming merged into one tab | Done |
+| Printed setlist: a playlist's song names on one A4 page | Done |
 | Anything beyond that | TBD |
 
 ### Metronome
@@ -122,6 +123,19 @@ All song fields except `name` are optional. URLs are validated as http(s).
 Playlists list -> playlist detail (ordered songs, reorder by dragging the ≡ handle in "ערוך סדר" mode (pointer events, works on touch, live preview, saved on release; no DnD library, HTML5 DnD doesn't work on touch) plus the up/down buttons, add an existing song or create a new
 one; the linked events come below the songs) -> song view/edit (properties and links). A song page shows which playlists it's in. From an
 event's day editor, show/create/link that event's playlist. Mobile-first and RTL.
+
+### Printed setlist ("הדפסה") — Done
+- For paper on stage before a gig: a button on the playlist page, for every role. The page holds only the
+  numbered song names (band's choice: no title, date or header, to leave room for big type).
+- `PrintSetlist.tsx` is portaled to `<body>`, laid out invisibly on screen and is the only thing printed
+  (`window.print()`). Rejected: a PDF library (bundle size, Hebrew bidi trouble).
+- Font size is measured in the DOM: the largest of 18-48pt that fits 180×255mm (deliberately less than
+  A4, for printer/browser margins). Two columns only if that gives a font over 15% larger. A set too long
+  for 18pt (over about 50 songs) runs on to page 2, in two columns.
+- `@page` margin is 0 (padding instead) so Chrome prints no date/URL lines; it is rendered by the
+  component so it doesn't affect printing other screens.
+- Not verified: iOS, especially the installed (home screen) app, where `window.print()` has been unreliable.
+- Printing song sheets (chords/lyrics) is still out of scope.
 
 ### Play-along sheet (chords above lyrics) — Done
 - **Format**: one text block (`songs.sheet`, `migrate_11_add_song_sheet.sql`) whose lines strictly

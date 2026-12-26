@@ -14,6 +14,7 @@ import { formatEventDate } from '../utils/calendar';
 import { newId } from '../utils/id';
 import { getEventsForPlaylist, getPlaylistSongs, sortedEntries } from '../utils/playlists';
 import { Icon } from './Icon';
+import { PrintSetlist } from './PrintSetlist';
 import { SaveIndicator } from './SaveIndicator';
 
 interface PlaylistDetailProps {
@@ -189,12 +190,20 @@ export function PlaylistDetail({ band, playlistId, apply, canEdit, onOpenSong, o
 
       <div className="section-head">
         <h3 className="section-title">שירים ({songs.length})</h3>
-        {canEdit && songs.length > 1 && (
-          <button type="button" className="btn btn-secondary" aria-pressed={reordering} onClick={() => setReordering((r) => !r)}>
-            {reordering ? 'סיום' : 'ערוך סדר'}
-          </button>
-        )}
+        <div className="section-actions">
+          {songs.length > 0 && (
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+              🖨️ הדפסה
+            </button>
+          )}
+          {canEdit && songs.length > 1 && (
+            <button type="button" className="btn btn-secondary" aria-pressed={reordering} onClick={() => setReordering((r) => !r)}>
+              {reordering ? 'סיום' : 'ערוך סדר'}
+            </button>
+          )}
+        </div>
       </div>
+      {baseSongs.length > 0 && <PrintSetlist songs={baseSongs} />}
       {songs.length === 0 && <p className="muted">הפלייליסט ריק.</p>}
       <ol className="item-list song-order" ref={listRef}>
         {songs.map((song, index) => (

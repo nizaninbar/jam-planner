@@ -30,6 +30,7 @@ The full goals, principles, non-goals and the Playlists spec live in [docs/GOALS
 * Mark any date as a gig (with a location) or a rehearsal (guided or band-only)
 * Playlists: ordered song lists (optionally tied to an event), with reusable songs carrying lyrics, chords, structure and links
 * Drag-and-drop song reordering in a playlist ("ערוך סדר" → drag the ≡ handle), works on touch
+* Print a playlist as a setlist ("🖨️ הדפסה"): numbered song names in large type, sized to fit one A4 page
 * Play-along view: a song's chords shown above its lyrics (Hebrew right-to-left supported), with chord transposition and a chords on/off toggle for lyrics-only reading (run `supabase/migrate_11_add_song_sheet.sql`)
 * Upcoming events: a switch on the calendar tab (month grid / list of all events from today onward, grouped by month, tap to open the day)
 * Tools tab: free-standing metronome (BPM, beats, tap tempo) and the band links
