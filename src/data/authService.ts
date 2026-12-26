@@ -23,7 +23,8 @@ function fail(action: string, error: { message: string }): never {
   throw new Error(`Failed to ${action}: ${error.message}`);
 }
 
-function redirectUrl(): string {
+/** The app's own address, without any in-app path. */
+export function appUrl(): string {
   return `${window.location.origin}${import.meta.env.BASE_URL}`;
 }
 
@@ -80,7 +81,7 @@ export function clearPendingInvite(): void {
 }
 
 export function buildInviteUrl(token: string): string {
-  return `${redirectUrl()}#/invite/${token}`;
+  return `${appUrl()}#/invite/${token}`;
 }
 
 export async function hasSession(): Promise<boolean> {
@@ -186,7 +187,7 @@ export async function attachPassword(username: string, password: string): Promis
 export async function signInWithGoogle(): Promise<void> {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: redirectUrl() },
+    options: { redirectTo: appUrl() },
   });
   if (error) fail('sign in with Google', error);
 }
@@ -195,7 +196,7 @@ export async function signInWithGoogle(): Promise<void> {
 export async function attachGoogle(): Promise<void> {
   const { error } = await supabase.auth.linkIdentity({
     provider: 'google',
-    options: { redirectTo: redirectUrl() },
+    options: { redirectTo: appUrl() },
   });
   if (error) fail('attach Google', error);
 }

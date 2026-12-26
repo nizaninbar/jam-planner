@@ -1257,6 +1257,25 @@ body {
   min-height: 44px;
 }
 
+.other-device {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.other-device p {
+  margin: 0;
+}
+
+.other-device input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.other-device .toggle-btn {
+  min-height: 44px;
+}
+
 .link-box {
   display: flex;
   flex-direction: column;
@@ -1396,6 +1415,8 @@ body {
   max-width: calc(100vw - 32px);
   padding: 8px;
   background: var(--bg-card);
+  /* The menu sits inside the header, whose light text is unreadable on the light theme's card. */
+  color: var(--text-main);
   border: 1px solid var(--border-color);
   border-radius: 12px;
   box-shadow: var(--shadow);
