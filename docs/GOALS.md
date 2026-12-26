@@ -17,6 +17,7 @@ is the first feature; more are added one at a time.
 | Remarks on a song sheet: line notes, ranges, word/chord highlights; personal or band | Done - run `migrate_16` |
 | "כלים" tab: standalone metronome (free BPM/beats, tap tempo) + band links; calendar/upcoming merged into one tab | Done |
 | Printed setlist: a playlist's song names on one A4 page | Done |
+| Open on another device (Settings: share/copy the app address, after a sign-in check; see `AUTH.md`) | Done |
 | Anything beyond that | TBD |
 
 ### Metronome

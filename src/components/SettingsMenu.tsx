@@ -4,6 +4,7 @@ import { disablePush, enablePush, getPushStatus, type PushStatus } from '../data
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { CredentialsForm } from './CredentialsForm';
 import { Icon } from './Icon';
+import { OtherDeviceModal } from './OtherDeviceModal';
 import { ThemeToggle } from './ThemeToggle';
 
 interface SettingsMenuProps {
@@ -14,10 +15,11 @@ interface SettingsMenuProps {
   onSignOut: () => void;
 }
 
-// Account/settings popover: Google, reminders, theme and sign-out. The dot on the button shows while
+// Account/settings popover: Google, reminders, install, other device, theme and sign-out. The dot on the button shows while
 // Google isn't attached or reminders are still off on this device.
 export function SettingsMenu({ bandId, methods, onAttachGoogle, onAttachPassword, onSignOut }: SettingsMenuProps) {
   const [open, setOpen] = useState(false);
+  const [otherDevice, setOtherDevice] = useState(false);
   const [installStatus, install] = useInstallPrompt();
   const [push, setPush] = useState<PushStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -149,6 +151,19 @@ export function SettingsMenu({ bandId, methods, onAttachGoogle, onAttachPassword
             </div>
           )}
           <div className="settings-row">
+            <span>רוצה להשתמש גם במחשב או בטאבלט?</span>
+            <button
+              type="button"
+              className="toggle-btn toggle-available"
+              onClick={() => {
+                setOpen(false);
+                setOtherDevice(true);
+              }}
+            >
+              פתח במכשיר נוסף
+            </button>
+          </div>
+          <div className="settings-row">
             <span>מצב תצוגה</span>
             <ThemeToggle />
           </div>
@@ -156,6 +171,14 @@ export function SettingsMenu({ bandId, methods, onAttachGoogle, onAttachPassword
             <Icon name="logout" /> התנתק
           </button>
         </div>
+      )}
+      {otherDevice && (
+        <OtherDeviceModal
+          methods={methods}
+          onAttachGoogle={onAttachGoogle}
+          onAttachPassword={onAttachPassword}
+          onClose={() => setOtherDevice(false)}
+        />
       )}
     </div>
   );

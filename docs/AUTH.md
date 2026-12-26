@@ -15,6 +15,18 @@ A user can have both a password and Google (Settings shows "צרף Google" to a 
 Why this exists: an iPhone app installed to the home screen has storage separate from Safari, so the
 anonymous session from the invite link doesn't carry over and the user lands on "no access".
 
+## Opening the app on another device
+
+Settings → "פתח במכשיר נוסף" (`OtherDeviceModal.tsx`) shares (system share sheet) or copies the app's
+plain address (`appUrl()`), so nobody has to search for the URL. With no password or Google it asks to set
+one up first and hides the link: the other device would only show "no access", since the invite session
+stays in the original browser.
+
+Not built, on purpose: a QR code (no use for phone → computer), and a one-time link that signs the other
+device in by itself. The latter is a bearer credential (whoever opens it first gets the access, admin
+included), needs a migration, and must carry all of the user's bands. Reconsider if members still struggle
+with passwords or Google.
+
 ## Username + password
 
 - Supabase password auth is email-based. A plain username becomes `<username>@users.jam-planner.app`
